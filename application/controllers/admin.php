@@ -9,7 +9,120 @@ class Admin extends CI_Controller {
 		$this->load->model('admin_model');			
 	}
 	
-	public function index()
+	public function index() {
+		
+		chk_access();
+			
+		$data['pageTitle'] = 'Dashboard';
+		$data['content'] = 'admin/index';
+		$this->load->view('admin/layout',$data);
+	}
+			
+	public function login()
+	{
+		$redirect_url = ADMIN_BASE_URL.'dashboard';
+		if(!empty($_POST)) {	
+			$username = $this->input->post('username');
+			$password = md5($this->input->post('password'));
+			
+			$where = "(admin_username = '$username' OR admin_email = '$username') AND admin_password = '$password'";
+			$this->db->where($where);						
+			$is_valid = $this->db->get('bs_admins')->row_array();
+			
+			if(!empty($is_valid)) {
+				if($is_valid['admin_status'] == 0) {
+					$response['status'] = false;
+					$response['message'] = 'Your account is deactivated. <br/> Please contact administration';
+					
+					echo json_encode($response); die;
+				}
+				
+				if($is_valid['admin_status'] == 2) {
+					$response['status'] = false;
+					$response['message'] = 'Your account has been blocked.<br/> Please contact administration';
+					
+					echo json_encode($response); die;
+				}
+				
+				$updateData = array('admin_last_login' => date('Y-m-d H:i:s'));
+				$this->db->where('admin_id', $is_valid['admin_id']);
+				$this->db->update('bs_admins', $updateData);
+				
+				$session_data = array(
+					'admin_id' => $is_valid['admin_id'],					
+					'email' => $is_valid['admin_email'],
+					'mobile' => $is_valid['admin_mobile'],
+					'name' => $is_valid['admin_name'],
+					'last_login' => $updateData['admin_last_login'],
+				);
+				$this->session->set_userdata('admin', $session_data);
+				
+				$response['status'] = true;
+				$response['message'] = 'Loggen In Successfully.';
+				$response['redirectTo'] = $redirect_url;
+				
+			} else {
+				$response['status'] = false;
+				$response['message'] = 'Incorrect Username or Password.';
+			}
+			
+			echo json_encode($response); die;
+		} else {						
+			
+			$logged_session = $this->session->userdata('admin');
+			if(!empty($logged_session)){
+				redirect($redirect_url);
+			}
+			
+			$data['pageTitle'] = 'Login';
+			$this->load->view('admin/login',$data);
+		}
+	}
+	
+	public function logout() {
+		$this->session->unset_userdata('admin_id');
+		$this->session->sess_destroy();
+		redirect('admin/login');
+	}	
+	
+	public function admin_profile()
+	{
+		chk_access();
+		
+		$AdminId = $this->session->userdata('admin_id');
+		$data['user'] = $this->admin_model->get_admin($AdminId);
+		$data['pageTitle'] = 'Profile';
+		$data['content'] = 'admin/users/admin-details';
+		$this->load->view('admin/layout',$data);
+	}
+	
+	public function change_password()
+	{
+		chk_access();
+		
+		$OldPassword = $this->input->post('old-password');
+		$OldPassword = md5($OldPassword);
+		$Password = $this->input->post('password');
+		$Password = md5($Password);
+		
+		$AdminId = $this->session->userdata('admin_id');
+		$admin = $this->admin_model->get_admin($AdminId);
+		
+		if(trim($OldPassword) != trim($admin['password']))
+		{
+			echo 'old';die;
+		}
+		
+		$UpdateData = array('password' => $Password);
+		$this->db->where('id',$admin['id']);
+		if($this->db->update('ts_users',$UpdateData))
+		{
+			echo 'success';die;
+		}
+		echo 'error';die;
+	}
+	
+	public function admin_list()
 	{		
 		chk_access('admins', 1, true);
 		
@@ -17,11 +130,11 @@ class Admin extends CI_Controller {
 		$page = @$_GET['per_page']? $_GET['per_page'] : 0;
 		
 		$result = $this->admin_model->get_all_admins($per_page, $page);
-				
+		//prx($result);		
 		if(!empty($_GET['status']) != '' || !empty($_GET['name'])){
-			$base_url = BASE_URL.'admins/list?'.$_SERVER['QUERY_STRING'];
+			$base_url = BASE_URL.'admins/users/list?'.$_SERVER['QUERY_STRING'];
 		} else {
-			$base_url = BASE_URL.'admins/list?page=true';
+			$base_url = BASE_URL.'admins/users/list?page=true';
 		}
 			
 		$total_rows = $result['count'];	
@@ -38,13 +151,14 @@ class Admin extends CI_Controller {
 		$data['roles'] = $this->admin_model->get_all_roles();
 		
 		$data['pageTitle'] = 'Admins';
-		$data['content'] = 'admin/admins';
-		$this->load->view('layout',$data);
+		$data['content'] = 'admin/users/admins';
+		$this->load->view('admin/layout',$data);
 	}
 			
 	public function manage_admin($admin_id=NULL)
 	{				
 		if(!empty($_POST)) {					
+			
 			$result = $this->admin_model->manage_admin();			
 			
 			$response = array();
@@ -54,35 +168,15 @@ class Admin extends CI_Controller {
 					$response['message'] = 'Added Successfully.';
 					$response['redirectTo'] = BASE_URL.'admins/list';
 					
-					/*$name = $this->input->post('name');
-					$username = $this->input->post('emp_code');
-					$email = $this->input->post('email');
-					
-					$emailTemplate = $this->admin_model->get_record('ts_email_config',37);
-					$template = $emailTemplate['description'];	
-					
-					$template = str_replace('{{name}}', $name, $template);				
-					$template = str_replace('{{email}}', $email, $template);				
-					$template = str_replace('{{username}}', $username, $template);				
-					$template = str_replace('{{password}}', $emailed_code, $template);							
-					$template = str_replace('{{url}}', BASE_URL, $template);							
-
-					$mail = array();
-					$mail['subject'] = @$emailTemplate['subject'];
-					$mail['message'] = $template;
-					$mail['purpose'] = @$emailTemplate['purpose'];
-					$sent = send_mail($email,$mail); 
-					
-					$this->session->set_flashdata('success','Added successfully.');
-					redirect(BASE_URL.'admin/access/manage/'.md5($insert_id)); */
-					
 				} else {
 					$response['message'] = 'Updated Successfully.';
 					$response['redirectTo'] = $this->session->userdata('referer');
 				}	
 			} else {
 				$response['status'] = false;	
-				$response['message'] = 'Unable to process your request right now. <br/> Please try again or some time later.';
+				if(empty($response['message'])){				
+					$response['message'] = 'Unable to process your request right now. <br/> Please try again or some time later.[MAN1]';
+				}
 			}
 			
 			echo json_encode($response);die;	
@@ -97,7 +191,25 @@ class Admin extends CI_Controller {
 				$data['record'] = $this->admin_model->get_record('bs_admins', 'admin_id', $admin_id);
 				$data['admin_roles'] = $this->admin_model->get_admin_roles($admin_id);
 				
-				$data['ssa'] = $this->admin_model->get_SSA($data['record']['user_circle_id']);
+				$data['admin_role_locations'] = $this->admin_model->admin_role_locations($data['admin_roles'][0]['admin_role_id'], $data['admin_roles'][0]['id']);
+				
+				if(!empty($data['admin_role_locations'][0]['circle_names'])){
+					$circle_ids = $data['admin_role_locations'][0]['circle_ids'];
+					$circle_ids = explode(',', $circle_ids);
+					$data['ssa'] = $this->admin_model->get_SSA($circle_ids);
+				}
+				
+				if(!empty($data['admin_role_locations'][0]['ssa_names'])){
+					$ssa_ids = $data['admin_role_locations'][0]['ssa_ids'];
+					$ssa_ids = explode(',', $ssa_ids);
+					$data['sdca'] = $this->admin_model->get_SDCA($ssa_ids);
+				}
+				
+				if(!empty($data['admin_role_locations'][0]['sdca_names'])){
+					$sdca_ids = $data['admin_role_locations'][0]['sdca_ids'];
+					$sdca_ids = explode(',', $sdca_ids);
+					$data['nodes'] = $this->admin_model->get_Nodes($sdca_ids);
+				}
 				
 				if(isset($_SERVER['HTTP_REFERER'])){			
 					$referer = array('referer' => $_SERVER['HTTP_REFERER']);
@@ -109,12 +221,11 @@ class Admin extends CI_Controller {
 			}	
 
 			$data['circles'] = $this->admin_model->get_Circles();
-			
 			$data['roles'] = $this->admin_model->get_all_roles();
 			
 			$data['pageTitle'] = 'Manage Admin';
-			$data['content'] = 'admin/manage-admin';
-			$this->load->view('layout',$data);
+			$data['content'] = 'admin/users/manage-admin';
+			$this->load->view('admin/layout',$data);
 		}
 	}		
 	
@@ -125,78 +236,19 @@ class Admin extends CI_Controller {
 		$admin_id = DeCrypt($admin_id);
 		
 		$data['user'] = $this->admin_model->get_record('bs_admins', 'admin_id', $admin_id);
+		
 		$data['role_details'] = $this->admin_model->get_admin_roles($admin_id);
+		foreach($data['role_details'] as $k=>$role){
+			$rslt = $this->admin_model->admin_role_locations($role['admin_role_id'], $role['role_prim_id']);
+			if(!empty($rslt)){
+				$data['role_details'][$k] = array_merge($role, $rslt[0]);
+			}
+		}
 		
 		$data['pageTitle'] = 'Admin Details';
-		$data['content'] = 'admin/admin-details';
-		$this->load->view('layout',$data);
+		$data['content'] = 'admin/users/admin-details';
+		$this->load->view('admin/layout',$data);
 	}		
-	
-	public function manage_access($admin_id=NULL,$return=false)
-	{
-		chk_access('admins',3,true);
-				
-		$admin = $this->admin_model->get_record_md5('ts_users', $admin_id, 'id,have_admin_access');
-		$this->session->set_userdata('access_admin_id',$admin['id']);
-		
-		$data['actions'] = $this->admin_model->get_all_actions($admin['id']);
-		$data['have_admin_access'] = $admin['have_admin_access'];
-		
-		if($return){
-			return $data['actions'];
-		}
-		
-		$data['pageTitle'] = 'Manage Access';
-		$data['content'] = 'admin/manage-access';
-		$this->load->view('layout',$data);
-	}
-	
-	public function access_update()
-	{
-		chk_access('admins',4, true);
-		
-		if(!empty($_POST)) {
-			$admin_id = $this->session->userdata('access_admin_id');
-			
-			$type = $this->input->post('type');
-			$action = $this->input->post('action');
-			$access = $this->input->post('access');
-			$created = date('Y-m-d H:i:s');
-			
-			if($action ==  'all_access'){
-				$data = array('have_admin_access' => $access);
-				$this->db->where('id',$admin_id);
-				$this->db->update('ts_users',$data);
-					
-				$response['status'] = true;
-				$response['message'] = "success";
-					
-			} else {
-				if(trim($admin_id) != '' || trim($type) != '' || trim($access) != '' || trim($action) != '') {
-					$already = $this->db->get_where('ts_subadmin_access',array('admin_id' => $admin_id,'type' => $type,'action' => $action))->row_array();
-					if(!empty($already)) {
-						$data = array('admin_id' => $admin_id,'action' => $action,'type' => $type,'access' => $access);
-						$this->db->where('id',$already['id']);
-						$this->db->update('ts_subadmin_access',$data);
-						
-					} else {
-						$data = array('admin_id' => $admin_id,'action' => $action,'type' => $type,'access' => $access,'created' => $created);
-						$this->db->insert('ts_subadmin_access',$data);
-					}
-					$response['status'] = true;
-					$response['message'] = "success";
-					
-				} else {
-					$response['status'] = false;
-					$response['message'] = "Unable to process your request.<br/>Please try again or some time later";
-				}	
-			} 	
-		} else {
-			$response['status'] = false;
-			$response['message'] = "Unable to process your request.<br/>Please try again or some time later";
-		}
-		echo json_encode($response);die;
-	}
 	
 	public function delete_admin($admin_id=NULL)
 	{
@@ -244,27 +296,15 @@ class Admin extends CI_Controller {
 					$UpdateData = array('admin_password' => $password);
 					$this->db->where('admin_id', $admin_id);
 					if($this->db->update('bs_admins', $UpdateData)) {
-						
-						$CallInsertData = array();
-						$CallInsertData['call_user_id'] = $admin_id;
-						$CallInsertData['call_logged_admin_id'] = $logged_admin_id;
-						$CallInsertData['call_desc'] = 'Password has been changed';
-						$CallInsertData['call_type'] = 4;
-						$CallInsertData['call_time'] = date('Y-m-d H:i:s');
-						
-						if($this->db->insert('bs_admin_call_logs', $CallInsertData)) {
-							if($this->db->trans_status() === FALSE) {
-								throw new Exception('Unable to proocess your request right now.<br/> Please try again or some time later');								
-							} else {
-								$this->db->trans_commit(); // Transaction Commit
-								$response['status'] = true;
-								$response['message'] = 'Password Changed Successfully';
-							}
+						if($this->db->trans_status() === FALSE) {
+							throw new Exception('Unable to proocess your request right now.<br/> Please try again or some time later.[CAP1]');								
 						} else {
-							throw new Exception('Unable to proocess your request right now.<br/> Please try again or some time later');
-						}				
+							$this->db->trans_commit(); // Transaction Commit
+							$response['status'] = true;
+							$response['message'] = 'Password Changed Successfully';
+						}
 					} else {
-						throw new Exception('Unable to proocess your request right now.<br/> Please try again or some time later');
+						throw new Exception('Unable to proocess your request right now.<br/> Please try again or some time later.[CAP3]');
 					}
 					
 				}  catch(Exception $e){
@@ -274,11 +314,11 @@ class Admin extends CI_Controller {
 				}	
 			} else {
 				$response['status'] = false;
-				$response['message'] = 'Unable to process your request. <br/> Please try again or some later';
+				$response['message'] = 'Unable to process your request. <br/> Please try again or some later.[CAP4]';
 			}
 		} else {
 			$response['status'] = false;
-			$response['message'] = 'Unable to process your request. <br/> Please try again or some later';
+			$response['message'] = 'Unable to process your request. <br/> Please try again or some later.[CAP5]';
 		}
 		
 		echo json_encode($response);die;
@@ -298,6 +338,26 @@ class Admin extends CI_Controller {
 		$response = array();
 		if(!empty($status) && !empty($admin_id)) {			
 			
+			if($status == 1){
+				//$admin_detail = $this->admin_model->get_record('bs_admins', 'admin_id', $admin_id);
+				$admin_roles = $this->admin_model->get_admin_roles($admin_id);
+				if($admin_roles[0]['admin_role_id'] == 3){
+					$assigned_nodes = $this->admin_model->get_assigned_nodes($admin_id);
+					if(!empty($assigned_nodes)){
+						$assigned_node_ids = array_map(function($e){return $e['admin_location_node_id'];}, $assigned_nodes);
+						
+						if(!empty($assigned_node_ids)){
+							$assigned_nodes_a = $this->admin_model->get_assigned_nodes($admin_id, $assigned_node_ids);
+							if(!empty($assigned_nodes_a)){
+								$response['status'] = false;	
+								$response['message'] = 'Node\'s assigned to this FE are re-assigned to some other FE, as this FE was Inactive.';
+								echo json_encode($response); die;
+							}
+						}
+					}
+				}
+			}
+			
 			try{
 				$this->db->trans_begin();  // Transaction Start
 			
@@ -305,7 +365,7 @@ class Admin extends CI_Controller {
 				$this->db->where('admin_id' ,$admin_id);
 				if($this->db->update('bs_admins', $UpdateData)) {
 					
-					$sts_array = array(0 => 'Inactive', 1 => 'Active', 2 => 'Desabled');
+					$sts_array = array(0 => 'Inactive', 1 => 'Active', 2 => 'Disabled');
 					$sts_txt = $sts_array[$status];
 					
 					$CallInsertData = array();
@@ -317,17 +377,17 @@ class Admin extends CI_Controller {
 					
 					if($this->db->insert('bs_admin_call_logs', $CallInsertData)) {
 						if($this->db->trans_status() === FALSE) {
-							throw new Exception('Unable to proocess your request right now.<br/> Please try again or some time later');								
+							throw new Exception('Unable to proocess your request right now.<br/> Please try again or some time later.[CAS1]');								
 						} else {
 							$this->db->trans_commit(); // Transaction Commit
 							$response['status'] = true;
 							$response['message'] = 'Status Changed Successfully';
 						}
 					} else {
-						throw new Exception('Unable to proocess your request right now.<br/> Please try again or some time later');
+						throw new Exception('Unable to proocess your request right now.<br/> Please try again or some time later.[CAS2]');
 					}				
 				} else {
-					throw new Exception('Unable to proocess your request right now.<br/> Please try again or some time later');
+					throw new Exception('Unable to proocess your request right now.<br/> Please try again or some time later.[CAS3]');
 				}
 				
 			}  catch(Exception $e){
@@ -337,7 +397,7 @@ class Admin extends CI_Controller {
 			}	
 		} else {
 			$response['status'] = false;
-			$response['message'] = 'Unable to process your request. <br/> Please try again or some later';
+			$response['message'] = 'Unable to process your request. <br/> Please try again or some later.[CAS4]';
 		}
 		
 		echo json_encode($response);die;
@@ -369,26 +429,15 @@ class Admin extends CI_Controller {
 						$this->db->where('admin_id', $logged_admin_id);
 						if($this->db->update('bs_admins', $UpdateData)) {
 							
-							$CallInsertData = array();
-							$CallInsertData['call_user_id'] = $logged_admin_id;
-							$CallInsertData['call_logged_admin_id'] = $logged_admin_id;
-							$CallInsertData['call_desc'] = 'Password has been changed';
-							$CallInsertData['call_type'] = 4;
-							$CallInsertData['call_time'] = date('Y-m-d H:i:s');
-							
-							if($this->db->insert('bs_admin_call_logs', $CallInsertData)) {
-								if($this->db->trans_status() === FALSE) {
-									throw new Exception('Unable to proocess your request right now.<br/> Please try again or some time later');								
-								} else {
-									$this->db->trans_commit(); // Transaction Commit
-									$response['status'] = true;
-									$response['message'] = 'Password Changed Successfully';
-								}
+							if($this->db->trans_status() === FALSE) {
+								throw new Exception('Unable to proocess your request right now.<br/> Please try again or some time later.[LADP1]');								
 							} else {
-								throw new Exception('Unable to proocess your request right now.<br/> Please try again or some time later');
-							}				
+								$this->db->trans_commit(); // Transaction Commit
+								$response['status'] = true;
+								$response['message'] = 'Password Changed Successfully';
+							}			
 						} else {
-							throw new Exception('Unable to proocess your request right now.<br/> Please try again or some time later');
+							throw new Exception('Unable to proocess your request right now.<br/> Please try again or some time later.[LADP3]');
 						}
 						
 					}  catch(Exception $e){
@@ -398,11 +447,11 @@ class Admin extends CI_Controller {
 					}	
 				} else {
 					$response['status'] = false;
-					$response['message'] = 'Unable to process your request. <br/> Please try again or some later';
+					$response['message'] = 'Unable to process your request. <br/> Please try again or some later.[LADP4]';
 				}
 			} else {
 				$response['status'] = false;
-				$response['message'] = 'Unable to process your request. <br/> Please try again or some later';
+				$response['message'] = 'Unable to process your request. <br/> Please try again or some later.[LADP5]';
 			}
 		} else {
 			$response['status'] = false;
@@ -436,26 +485,15 @@ class Admin extends CI_Controller {
 				$this->db->where('admin_id' ,$admin_id);
 				if($this->db->update('bs_admins', $UpdateArray)) {
 					
-					$CallInsertData = array();
-					$CallInsertData['call_user_id'] = $admin_id;
-					$CallInsertData['call_logged_admin_id'] = $admin_id;
-					$CallInsertData['call_desc'] = 'Admin Profile Updated';
-					$CallInsertData['call_type'] = 2;
-					$CallInsertData['call_time'] = date('Y-m-d H:i:s');
-					
-					if($this->db->insert('bs_admin_call_logs', $CallInsertData)) {
-						if($this->db->trans_status() === FALSE) {
-							throw new Exception('Unable to proocess your request right now.<br/> Please try again or some time later');								
-						} else {
-							$this->db->trans_commit(); // Transaction Commit
-							$response['status'] = true;
-							$response['message'] = "Profile updated successfully.";
-						}
+					if($this->db->trans_status() === FALSE) {
+						throw new Exception('Unable to proocess your request right now.<br/> Please try again or some time later.[LADPR1]');								
 					} else {
-						throw new Exception('Unable to proocess your request right now.<br/> Please try again or some time later');
+						$this->db->trans_commit(); // Transaction Commit
+						$response['status'] = true;
+						$response['message'] = "Profile updated successfully.";
 					}				
 				} else {
-					throw new Exception('Unable to proocess your request right now.<br/> Please try again or some time later');
+					throw new Exception('Unable to proocess your request right now.<br/> Please try again or some time later.[LADPR3]');
 				}
 				
 			}  catch(Exception $e){
@@ -466,7 +504,7 @@ class Admin extends CI_Controller {
 			
 		} else {
 			$response['status'] = false;
-			$response['message'] = "Unable to process your request.<br/> Please try later";
+			$response['message'] = "Unable to process your request.<br/> Please try later.[LADPR4]";
 		}
 		
 		echo json_encode($response); die;
@@ -479,94 +517,9 @@ class Admin extends CI_Controller {
 		$AdminId = $loggedInData['admin_id'];
 		$data['user'] = $this->admin_model->get_admin($AdminId);
 		$data['pageTitle'] = 'Profile';
-		$data['content'] = 'admin/logged-admin-details';
-		$this->load->view('layout',$data);
+		$data['content'] = 'admin/users/logged-admin-details';
+		$this->load->view('admin/layout',$data);
 	}
-	
-	public function afe_users()
-	{		
-		chk_access('afe_users', 1, true);
-		
-		$per_page = 20; 
-		$page = @$_GET['per_page']? $_GET['per_page'] : 0;
-		
-		$result = $this->admin_model->get_afe_users($per_page, $page);
-				
-		if(!empty($_GET['status']) || !empty($_GET['name'])){
-			$base_url = BASE_URL.'afe-users/list?'.$_SERVER['QUERY_STRING'];
-		} else {
-			$base_url = BASE_URL.'afe-users/list?page=true';
-		}
-			
-		$total_rows = $result['count'];	
-		
-		$data['links'] = create_links($per_page,$total_rows,$base_url);
-		
-		$data['users'] = $result['result'];
-		
-		if($this->input->is_ajax_request()) {
-			$data['result'] = $this->load->view('elements/afe-users-list',$data,true);
-			echo json_encode($data);die;
-		}
-		
-		$data['pageTitle'] = 'Sales Partner';
-		$data['content'] = 'admin/afe-users';
-		$this->load->view('layout',$data);
-	}
-	
-	public function afe_users_details($afe_id=NULL)
-	{
-		chk_access('afe_users', 1, true);
-		
-		$afe_id = DeCrypt($afe_id);
-		$data['record'] = $this->admin_model->get_afe_details($afe_id);
-		
-		$data['pageTitle'] = 'Sales Partner Details';
-		$data['content'] = 'admin/afe_user_details';
-		$this->load->view('layout',$data);
-	}
-	
-	public function manage_afe($admin_id=NULL)
-	{				
-		if(!empty($_POST)) {					
-			$result = $this->admin_model->manage_afe();			
-			
-			$response = array();
-			if($result['status']) {
-				$response['status'] = true;
-				if(isset($result['insert_id'])) {
-					$response['message'] = 'Added Successfully.';
-				} else {
-					$response['message'] = 'Updated Successfully.';
-				}	
-			} else {
-				$response['status'] = false;	
-				$response['message'] = 'Unable to process your request right now. <br/> Please try again or some time later.';
-			}
-			
-			echo json_encode($response);die;
-								
-		} else {												
-			
-			if(!empty($admin_id)) {
-				chk_access('afe_users', 3, true);
-				
-				$admin_id = DeCrypt($admin_id);				
-				$data['record'] = $this->admin_model->get_record('bs_afe_users', 'afe_id', $admin_id);
-				
-				$data['ssa'] = $this->admin_model->get_SSA($data['record']['user_circle_id']);
-				
-			} else {
-				chk_access('afe_users', 2, true);
-			}	
-
-			$data['circles'] = $this->admin_model->get_Circles();
-						
-			$data['pageTitle'] = 'Manage Sales Partner';
-			$data['content'] = 'admin/manage-afe-users';
-			$this->load->view('layout',$data);
-		}
-	}	
 	
 	public function check_admin_username($return=false){		
 		$username = $this->input->get('username');
@@ -584,55 +537,5 @@ class Admin extends CI_Controller {
 		
 		$sts = $this->admin_model->check_admin_email($email, $admin_id);
 		echo $sts;
-	}
-	
-	public function check_afe_user_email($return=false){		
-		$username = $this->input->get('email');
-		$user_id = $this->input->get('id');
-		$user_id = DeCrypt($user_id);
-		
-		$sts = $this->admin_model->check_afe_user_email($username, $user_id);
-		echo $sts;
-	}
-	
-	public function check_afe_user_mobile($return=false){		
-		$email = $this->input->get('mobile');
-		$user_id = $this->input->get('id');
-		$user_id = DeCrypt($user_id);
-		
-		$sts = $this->admin_model->check_afe_user_mobile($email, $user_id);
-		echo $sts;
-	}
-	
-	public function change_afe_status()
-	{
-		chk_access('afe_users', 4, true);
-		
-		$logged_admin = $this->session->userdata('admin');
-		$logged_admin_id = $logged_admin['admin_id'];
-				
-		$status = $this->input->post('status');
-		$afe_id = $this->input->post('admin_id');
-		$afe_id = DeCrypt($afe_id);
-		
-		$response = array();
-		if($status >= 0 && !empty($afe_id)) {			
-			
-			$UpdateData = array('afe_status' => $status);
-			$this->db->where('afe_id' ,$afe_id);
-			if($this->db->update('bs_afe_users', $UpdateData)) {
-				$response['status'] = true;
-				$response['message'] = 'Status Changed Successfully';
-				
-			} else {
-				$response['status'] = false;
-				$response['message'] = 'Unable to process your request. <br/> Please try again or some later';
-			}
-		} else {
-			$response['status'] = false;
-			$response['message'] = 'Unable to process your request. <br/> Please try again or some later';
-		}
-		
-		echo json_encode($response);die;
 	}
 }

@@ -49,74 +49,23 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 | Examples:	my-controller/index	-> my_controller/index
 |		my-controller/my-method	-> my_controller/my_method
 */
-$route['default_controller'] = 'home/login';
+$route['default_controller'] = 'website/index';
 $route['404_override'] = '';
 $route['translate_uri_dashes'] = FALSE;
 
-$route['login'] = "home/login";
-$route['dashboard'] = "home/index";
-$route['auth/user/password/forgot'] = "welcome/forget_password";
+//website urls
+$route['about'] = "website/about";
+$route['verticals'] = "website/verticals";
+$route['projects'] = "website/projects";
+$route['investors'] = "website/investors";
+$route['latest-news'] = "website/latest_news";
+$route['contact-us'] = "website/contact_us";
 
-$route['profile/view'] = "admin/loggedAdmin_profile";
-
-$route['users/list'] = "home/users";
-$route['users/view/(:any)'] = "home/user_view/$1";
-$route['users/add'] = "user/register_user";
-$route['users/edit/(:any)'] = "user/register_user/$1";
-
-$route['emails/list'] = "home/email_templates";
-$route['emails/edit/(:any)'] = "home/edit_email_templates/$1";
-
-$route['admins/list'] = "admin/index";
-$route['admins/add'] = "admin/manage_admin";
-$route['admins/edit/(:any)'] = "admin/manage_admin/$1";
-$route['admins/view/(:any)'] = "admin/admin_view/$1";
-$route['admins/access/manage/(:any)'] = "admin/manage_access/$1";
-$route['admins/access/update'] = "admin/access_update";
-
-$route['afe-users/list'] = "admin/afe_users";
-$route['afe-users/add'] = "admin/manage_afe";
-$route['afe-users/edit/(:any)'] = "admin/manage_afe/$1";
-$route['afe-users/view/(:any)'] = "admin/afe_users_details/$1";
-
-$route['leads/list'] = "user/list_leads";
-$route['leads/view/(:any)'] = "user/view_lead/$1";
-$route['leads/new-lead'] = "user/manage_lead";
-$route['leads/edit/(:any)'] = "user/manage_lead/$1";
-$route['leads/change/status'] = "user/change_lead_status";
-
-$route['cms/circles/list'] = "cms/circles_list";
-$route['cms/circles/add'] = "cms/manage_circles";
-$route['cms/circles/edit/(:any)'] = "cms/manage_circles/$1";
-
-$route['cms/commission/list'] = "cms/commission_list";
-$route['cms/commission/add'] = "cms/manage_commission";
-$route['cms/commission/edit/(:any)'] = "cms/manage_commission/$1";
-
-$route['cms/incentive/list'] = "cms/incentive_list";
-$route['cms/incentive/add'] = "cms/manage_incentive";
-$route['cms/incentive/edit/(:any)'] = "cms/manage_incentive/$1";
-
-$route['cms/ssa/list'] = "cms/ssa_list";
-$route['cms/ssa/add'] = "cms/manage_ssa";
-$route['cms/ssa/edit/(:any)'] = "cms/manage_ssa/$1";
-
-$route['cms/plans/list'] = "cms/all_plans";
-$route['cms/plans/add'] = "cms/manage_plans";
-$route['cms/plans/edit/(:any)'] = "cms/manage_plans/$1";
-
-$route['commissions/afe/list'] = "commission/afe_commissions";
-$route['commissions/afe/view/leads'] = "commission/get_afe_leads";
-$route['commissions/get/status'] = "commission/get_commissions_allowed_sts";
-$route['commissions/change/status'] = "commission/changet_commissions_sts";
-
-$route['incentives/fe/list'] = "incentive/fe_incentives";
-$route['incentives/cbh/list'] = "incentive/cbh_incentives";
-$route['incentives/cbh/view/leads'] = "incentive/get_cbh_incentive_leads";
-$route['incentives/view/leads'] = "incentive/get_incentive_leads";
-
-$route['reports/leads'] = "report/get_leads_reports";
-
-$route['commissions/bsnl/list'] = "commission/bsnl_commissions_c";
-$route['commissions/bsnl/list/ssa'] = "commission/bsnl_commissions_s";
-$route['commissions/bsnl/view/leads'] = "commission/bsnl_commissions_leads";
+//Admin urls
+$route['admin/login'] = "admin/login";
+$route['admin/dashboard'] = "admin/index";
+$route['admin/profile/view'] = "admin/loggedAdmin_profile";
+$route['admin/cms/contents/list'] = "cms/contents_list";
+$route['admin/cms/contents/save'] = "cms/manage_contents";
+$route['admin/cms/contents/add'] = "cms/manage_contents";
+$route['admin/cms/contents/edit/(:any)'] = "cms/manage_contents/$1";

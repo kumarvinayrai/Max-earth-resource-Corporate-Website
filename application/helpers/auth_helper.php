@@ -14,35 +14,6 @@ if(!function_exists('chk_access'))
 		$admin = $CI->admin_model->get_admin($admin_id, 'admin_id');
 		
 		if(!empty($admin)){
-			if($role_check){
-				
-				if($admin_id == 1){
-					
-				} else {
-					$role_id = $admin_data['current_role_id'];				
-					$records = $CI->db->get_where('bs_admin_access', array('role_id' => $role_id, 'action' => $action, 'status' => 0))->row_array(); 	
-						
-					if(!empty($records)) {
-						$access = $records['access'];
-						$access = explode(',', $access);
-												
-						if(!in_array($type, $access)){
-							if($CI->input->is_ajax_request()){
-								echo 'access-error';die;
-							}
-							$CI->session->set_flashdata('error','Sorry! You don\'t have permission.');
-							redirect('dashboard');	
-						}
-					} else {
-						if($CI->input->is_ajax_request()){
-							echo 'access-error';die;
-						}
-						$CI->session->set_flashdata('error','Sorry! You don\'t have permission.');
-						redirect('dashboard');	
-					}
-				}
-			}
-			
 			return $admin_data;
 			
 		} else {

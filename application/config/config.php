@@ -26,19 +26,14 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 $protocol = stripos($_SERVER['SERVER_PROTOCOL'],'https') === true ? 'https://' : 'http://';
 
 $config['base_url']	= $protocol.$_SERVER['HTTP_HOST'];
-$config['base_url']	= $protocol.$_SERVER['HTTP_HOST'].'/support_system';
+$config['base_url']	= $protocol.$_SERVER['HTTP_HOST'].'/max_earth';
 
 defined('BASE_URL') or define('BASE_URL', $config['base_url'].'/');
-defined('ASSETS_URL') or define('ASSETS_URL',BASE_URL.'assets/');
+defined('WEBSITE_BASE_URL') or define('WEBSITE_BASE_URL', BASE_URL);
+defined('ADMIN_BASE_URL') or define('ADMIN_BASE_URL', BASE_URL.'admin/');
+defined('ADMIN_ASSETS_URL') or define('ADMIN_ASSETS_URL',BASE_URL.'assets/admin/');
+defined('WEBSITE_ASSETS_URL') or define('WEBSITE_ASSETS_URL',BASE_URL.'assets/website/');
 
-
-$months_arr_gl = array('01' => 'January', '02' => 'February', '03' => 'March', '04' => 'April', '05' => 'May', '06' => 'June', '07' => 'July', '08' => 'August', '09' => 'September', '10' => 'October', '11' => 'November', '12' => 'December');
-defined('MONTHS_ARR_GL') or define('MONTHS_ARR_GL', json_encode($months_arr_gl));
-
-defined('FE_TARGET') or define('FE_TARGET' , 0);
-defined('AFE_TARGET') or define('AFE_TARGET' , 0);
-defined('AFE_LEADS_TARGET') or define('AFE_LEADS_TARGET' , 0);
-defined('BSNL_DEFAULT_COMM_RATE') or define('BSNL_DEFAULT_COMM_RATE' , 45);
 
 /*
 |--------------------------------------------------------------------------
@@ -419,7 +414,7 @@ $config['cookie_prefix']	= '';
 $config['cookie_domain']	= '';
 $config['cookie_path']		= '/';
 $config['cookie_secure']	= FALSE;
-$config['cookie_httponly'] 	= FALSE;
+$config['cookie_httponly'] 	= TRUE;
 
 /*
 |--------------------------------------------------------------------------
@@ -463,11 +458,11 @@ $config['global_xss_filtering'] = FALSE;
 | 'csrf_regenerate' = Regenerate token on every submission
 | 'csrf_exclude_uris' = Array of URIs which ignore CSRF checks
 */
-$config['csrf_protection'] = FALSE;
-$config['csrf_token_name'] = 'csrf_test_name';
-$config['csrf_cookie_name'] = 'csrf_cookie_name';
+$config['csrf_protection'] = TRUE;
+$config['csrf_token_name'] = 'c_ss_n';
+$config['csrf_cookie_name'] = 'c_ss_c';
 $config['csrf_expire'] = 7200;
-$config['csrf_regenerate'] = TRUE;
+$config['csrf_regenerate'] = FALSE;
 $config['csrf_exclude_uris'] = array();
 
 /*
@@ -546,7 +541,7 @@ if(!function_exists('prx')){
 }
 
 defined('SECRET_KEY') or define('SECRET_KEY', '454ghg54GVMJGREDED55454454gfg34343');
-defined('SECRET_KEY') or define('SECRET_KEY', 'anmnmn355ATGRFRF909089');
+defined('SECRET_IV') or define('SECRET_IV', 'anmnmn355ATGRFRF909089');
 
 if(!function_exists('EnCrypt')){
 	function EnCrypt($string=NULL) {

@@ -1,6 +1,51 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+defined('REGEX_APLHA_SPACE') or define('REGEX_APLHA_SPACE' , '/^[a-zA-Z\s]+$/i');
+defined('REGEX_APLHA_SPACE_R') or define('REGEX_APLHA_SPACE_R' , '/[^a-zA-Z ]/g');
+
+defined('REGEX_APLHA') or define('REGEX_APLHA' , '/^[A-Za-z]+$/i');
+defined('REGEX_APLHA_R') or define('REGEX_APLHA_R' , '/[^a-zA-Z]/g');
+
+defined('REGEX_NUM') or define('REGEX_NUM' , '/^[0-9]+$/i');
+defined('REGEX_NUM_R') or define('REGEX_NUM_R' , '/[^0-9]/g');
+
+defined('REGEX_APLHA_NUM') or define('REGEX_APLHA_NUM' , '/^[A-Za-z0-9]+$/i');
+defined('REGEX_APLHA_NUM_R') or define('REGEX_APLHA_NUM_R' , '/[^A-Za-z0-9]/g');
+
+defined('REGEX_APLHA_NUM_SPACE') or define('REGEX_APLHA_NUM_SPACE' , '/^[A-Za-z0-9\s]+$/i');
+defined('REGEX_APLHA_NUM_SPACE_R') or define('REGEX_APLHA_NUM_SPACE_R' , '/[^A-Za-z0-9\s]/g');
+
+defined('REGEX_VALID_ADDR') or define('REGEX_VALID_ADDR' , '/^[A-Za-z0-9\s\.\#\-\,\/]+$/i');
+defined('REGEX_VALID_ADDR_R') or define('REGEX_VALID_ADDR_R' , '/[^A-Za-z0-9\s\.\#\-\,\/]/g');
+
+defined('REGEX_FLOAT') or define('REGEX_FLOAT' , '/^[0-9\.]+$/i');
+defined('REGEX_FLOAT_R') or define('REGEX_FLOAT_R' , '/[^0-9\.]/g');
+
+defined('REGEX_VALID_BSNLID') or define('REGEX_VALID_BSNLID' , '/^[a-zA-Z0-9\_\-\.\/]+$/i');
+defined('REGEX_VALID_BSNLID_R') or define('REGEX_VALID_BSNLID_R' , '/[^a-zA-Z0-9\_\-\.\/]/g');
+
+defined('REGEX_VALID_ADMIN_USERNAME') or define('REGEX_VALID_ADMIN_USERNAME' , '/^[a-zA-Z0-9\_]+$/i');
+defined('REGEX_VALID_ADMIN_USERNAME_R') or define('REGEX_VALID_ADMIN_USERNAME_R' , '/[^a-zA-Z0-9\_]/g');
+
+defined('REGEX_VALID_DESC') or define('REGEX_VALID_DESC' , '/^[A-Za-z0-9\s\.\-\,]+$/i');
+defined('REGEX_VALID_DESC_R') or define('REGEX_VALID_DESC_R' , '/[^A-Za-z0-9\s\.\-\,]/g');
+
+defined('REGEX_DATE') or define('REGEX_DATE' , '/^[0-9\-]+$/i');
+defined('REGEX_DATE_R') or define('REGEX_DATE_R' , '/[^0-9\-]/g');
+
+defined('REGEX_PLAN_NAME') or define('REGEX_PLAN_NAME' , '/^[a-zA-Z0-9\_\s]+$/i');
+defined('REGEX_PLAN_NAME_R') or define('REGEX_PLAN_NAME_R' , '/[^a-zA-Z0-9\_\s]/g');
+
+defined('REGEX_PLAN_CODE') or define('REGEX_PLAN_CODE' , '/^[a-zA-Z0-9\_]+$/i');
+defined('REGEX_PLAN_CODE_R') or define('REGEX_PLAN_CODE_R' , '/[^a-zA-Z0-9\_]/g');
+
+defined('REGEX_VALID_IP') or define('REGEX_VALID_IP' , '/^[0-9\.]+$/i');
+defined('REGEX_VALID_IP_R') or define('REGEX_VALID_IP_R' , '/[^0-9\.]/g');
+
+defined('REGEX_C_NAME') or define('REGEX_C_NAME' , '/^[a-zA-Z\s\.]+$/i');
+defined('REGEX_C_NAME_R') or define('REGEX_C_NAME_R' , '/[^a-zA-Z\s\.]/g');
+
 /*
 |--------------------------------------------------------------------------
 | Display Debug backtrace

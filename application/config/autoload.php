@@ -58,7 +58,7 @@ $autoload['packages'] = array();
 |
 |	$autoload['libraries'] = array('user_agent' => 'ua');
 */
-$autoload['libraries'] = array('session', 'user_agent');
+$autoload['libraries'] = array('session', 'user_agent', 'form_validation');
 
 /*
 | -------------------------------------------------------------------
@@ -89,7 +89,7 @@ $autoload['drivers'] = array();
 |
 |	$autoload['helper'] = array('url', 'file');
 */
-$autoload['helper'] = array('url','cookie','auth','mail','pagination','pdf','misc','sms');
+$autoload['helper'] = array('url','cookie','auth','pagination','form','form_validations');
 
 /*
 | -------------------------------------------------------------------
